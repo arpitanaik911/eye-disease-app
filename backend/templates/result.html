@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analysis Complete</title>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+<style>
+    body {
+        background: linear-gradient(135deg,#6a5acd,#8a2be2);
+        font-family: 'Inter', sans-serif;
+    }
+
+    .page-container {
+        width: 85%;
+        margin: 40px auto;
+    }
+
+    /* HEADER */
+    .header-box {
+        background: white;
+        padding: 25px;
+        border-radius: 18px;
+        text-align: center;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    .disease-badge {
+        background: #6f42c1;
+        padding: 10px 25px;
+        border-radius: 50px;
+        font-size: 1.2rem;
+        color: white;
+        display: inline-block;
+        margin-top: 10px;
+        font-weight: bold;
+    }
+
+    .cdr-box {
+        display: inline-block;
+        margin-left: 20px;
+        padding: 10px 20px;
+        border: 2px solid #6f42c1;
+        border-radius: 10px;
+        background: white;
+        font-weight: bold;
+    }
+
+    /* GRID */
+    .grid-container {
+        background: white;
+        padding: 25px;
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1.2fr;
+        gap: 20px;
+        border-radius: 20px;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+
+    .info-card {
+        background: #fafaff;
+        padding: 20px;
+        border-radius: 14px;
+        border: 2px solid #ece9ff;
+        min-height: 250px;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+
+    .info-card h3 {
+        margin-bottom: 12px;
+        font-size: 1.1rem;
+        color: #6a4bcc;
+        font-weight: bold;
+    }
+
+    .image-card {
+        background: #fff;
+        padding: 15px;
+        border-radius: 20px;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+        text-align: center;
+        margin-bottom: 20px;
+    }
+
+    .image-card img {
+        width: 100%;
+        border-radius: 16px;
+    }
+
+    /* 3D BUTTON */
+    .generate-btn {
+        display: block;
+        margin: 30px auto;
+        padding: 15px 40px;
+        border-radius: 14px;
+        background: linear-gradient(135deg,#6a5acd,#8a2be2);
+        color: white;
+        font-size: 1.15rem;
+        border: none;
+        cursor: pointer;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+        transition: 0.3s;
+    }
+
+    .generate-btn:hover {
+        transform: translateY(-3px);
+    }
+
+    /* 3D SECTION */
+    #threeDBox {
+        margin-top: 40px;
+        padding: 30px;
+        background: #fff;
+        border-radius: 20px;
+        display: none;
+        box-shadow: 0 15px 40px rgba(0,0,0,0.25);
+        text-align: center;
+    }
+
+    #threeDCanvas {
+        width: 100%;
+        height: 450px;
+        border-radius: 16px;
+    }
+
+</style>
+
+</head>
+<body>
+
+<div class="page-container">
+
+    <!-- HEADER -->
+    <div class="header-box">
+        <h1>🍇 Analysis Complete</h1>
+
+        <div class="disease-badge">{{ disease }}</div>
+
+        {% if cdr %}
+        <div class="cdr-box">
+            CDR Value: {{ cdr }}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="grid-container">
+
+        <div class="info-card">
+            <h3>🩺 Status</h3>
+            {% if disease == "Glaucoma" %}
+                Analyzed – Glaucoma
+            {% elif disease == "Diabetic Retinopathy" %}
+                Analyzed – Diabetic Retinopathy
+            {% elif disease == "Cataract" %}
+                Analyzed – Cataract
+            {% else %}
+                Normal Eye
+            {% endif %}
+        </div>
+
+        <div class="info-card">
+            <h3>🤖 Technology</h3>
+            AI-Powered Deep Learning
+        </div>
+
+        <div class="info-card">
+            <h3>📊 Analysis Details</h3>
+
+            {% if disease == "Glaucoma" %}
+                Prediction: <b>Glaucoma</b><br>
+                CDR Ratio: <b>{{ cdr }}</b>
+            {% elif disease == "Diabetic Retinopathy" %}
+                Exudates Spots: <b>{{ bbox_count }}</b>
+            {% endif %}
+        </div>
+
+        <div>
+            {% if original_image %}
+            <div class="image-card">
+                <h3>📸 Original Image</h3>
+                <img src="{{ url_for('static', filename='results/' + original_image) }}">
+            </div>
+            {% endif %}
+
+            {% if result_image %}
+            <div class="image-card">
+                <h3>📊 Analysis Result</h3>
+                <img src="{{ url_for('static', filename='results/' + result_image) }}">
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- 3D BUTTON -->
+    <button class="generate-btn"
+        onclick="generate3D('{{ result_image if result_image else original_image }}')">
+        🔮 Generate 3D View
+    </button>
+
+    <!-- 3D BOX -->
+    <div id="threeDBox">
+        <h2>🧊 Interactive 3D Reconstruction</h2>
+        <canvas id="threeDCanvas"></canvas>
+    </div>
+
+</div>
+
+<!-- THREE.JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+function generate3D(filename) {
+
+    fetch(`/generate_3d_mesh/${filename}`)
+        .then(response => response.json())
+        .then(mesh => {
+
+            document.getElementById("threeDBox").style.display = "block";
+            document.getElementById("threeDBox").scrollIntoView({behavior: "smooth"});
+
+            render3D(mesh);
+
+        })
+        .catch(err => alert("3D Generation Failed!"));
+}
+
+
+function render3D(mesh) {
+
+    const canvas = document.getElementById("threeDCanvas");
+    const scene = new THREE.Scene();
+    const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+
+    const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 1, 10000);
+    camera.position.set(0, 200, 400);
+
+    const light = new THREE.DirectionalLight(0xffffff, 1);
+    light.position.set(0, 200, 200).normalize();
+    scene.add(light);
+
+    const geometry = new THREE.PlaneGeometry(mesh.width, mesh.height, mesh.width - 1, mesh.height - 1);
+
+    for (let i = 0; i < mesh.data.length; i++) {
+        geometry.attributes.position.setZ(i, mesh.data[i]);
+    }
+
+    geometry.computeVertexNormals();
+
+    const material = new THREE.MeshStandardMaterial({
+        color: 0xaa44ff,
+        wireframe: false,
+        side: THREE.DoubleSide,
+        flatShading: false
+    });
+
+    const plane = new THREE.Mesh(geometry, material);
+    plane.rotation.x = -Math.PI / 2;
+    scene.add(plane);
+
+    // ROTATION
+    function animate() {
+        requestAnimationFrame(animate);
+        plane.rotation.z += 0.003;
+        renderer.render(scene, camera);
+    }
+
+    animate();
+}
+
+</script>
+
+</body>
+</html>

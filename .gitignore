@@ -1,0 +1,33 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Jupyter notebooks
+*.ipynb
+.ipynb_checkpoints/
+
+# Dataset folders
+dataset/
+backend/cifar_data/
+
+# Trained model weights
+backend/models/*.pt
+
+# Result images
+backend/static/results/
+
+# Virtual environments
+venv/
+env/
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+
+# System files
+.DS_Store
+Thumbs.db
